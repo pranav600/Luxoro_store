@@ -270,6 +270,7 @@ export default function SummerPage() {
               {sortedProducts.map((product) => (
                 <ProductCard
                   key={product._id}
+                  _id={product._id}
                   image={product.image}
                   title={product.title}
                   price={product.price}
