@@ -30,19 +30,19 @@ export default function Footer() {
           </a>
         </div>
         {/* Social Icons */}
-        <div className="flex gap-4 sm:gap-6 text-xl sm:text-2xl text-black justify-center">
+        <div className="flex gap-4 sm:gap-6 text-xl sm:text-2xl text-black justify-center ">
           <a
             href={process.env.NEXT_PUBLIC_GITHUB}
             aria-label="Github"
             target="_blank"
-            className="hover:text-gray-600">
+            className="hover:text-gray-600 cursor-pointer transition-all">
             <FaGithub />
           </a>
           <a
             href={process.env.NEXT_PUBLIC_LINKEDIN}
             aria-label="Linkedin"
             target="_blank"
-            className="hover:text-blue-600">
+            className="hover:text-blue-600 cursor-pointer transition-all">
             <FaLinkedin />
           </a>
         </div>
