@@ -3,7 +3,7 @@
  * Displays site-wide footer with links, social media icons, and contact information
  */
 import React from "react";
-import { FaFacebookF, FaGithub, FaInstagram } from "react-icons/fa";
+import { FaFacebookF, FaGithub, FaInstagram, FaLinkedin } from "react-icons/fa";
 
 export default function Footer() {
   // Main footer component
@@ -31,21 +31,26 @@ export default function Footer() {
         </div>
         {/* Social Icons */}
         <div className="flex gap-4 sm:gap-6 text-xl sm:text-2xl text-black justify-center">
-          <a href="#" aria-label="Facebook" className="hover:text-gray-600">
-            <FaFacebookF />
-          </a>
-          <a href="#" aria-label="Github" className="hover:text-gray-600">
+          <a
+            href={process.env.NEXT_PUBLIC_GITHUB}
+            aria-label="Github"
+            target="_blank"
+            className="hover:text-gray-600">
             <FaGithub />
           </a>
-          <a href="#" aria-label="Instagram" className="hover:text-gray-600">
-            <FaInstagram />
+          <a
+            href={process.env.NEXT_PUBLIC_LINKEDIN}
+            aria-label="Linkedin"
+            target="_blank"
+            className="hover:text-blue-600">
+            <FaLinkedin />
           </a>
         </div>
       </div>
       {/* Basic Info */}
       <div className="max-w-7xl mx-auto mt-6 text-center text-xs sm:text-sm text-gray-500 font-mono px-2">
         Gondal road, India, GJ 360004 &nbsp;|&nbsp; Email: support@luxoro.in
-        &nbsp;|&nbsp; Phone: (91) 6351949342
+        &nbsp;|&nbsp; Phone: (91) 98572 xxxxx
       </div>
     </footer>
   );
