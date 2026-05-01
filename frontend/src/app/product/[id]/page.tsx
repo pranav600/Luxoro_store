@@ -56,17 +56,17 @@ export default function ProductDetailPage() {
 
         const data = await res.json();
         setProduct(data);
-        
-        const isPerfume = 
-          data.category?.toLowerCase().includes("perfume") || 
-          data.accessoriesType?.toLowerCase().includes("perfume") || 
+
+        const isPerfume =
+          data.category?.toLowerCase().includes("perfume") ||
+          data.accessoriesType?.toLowerCase().includes("perfume") ||
           data.title?.toLowerCase().includes("perfume") ||
           data.category?.toLowerCase().includes("fragrance");
-          
-        const isSocks = 
+
+        const isSocks =
           data.accessoriesType?.toLowerCase().includes("socks") ||
           data.title?.toLowerCase().includes("socks");
-          
+
         if (isPerfume) {
           setSelectedSize("50ml");
         } else if (isSocks) {
@@ -74,7 +74,6 @@ export default function ProductDetailPage() {
         } else {
           setSelectedSize("M");
         }
-        
       } catch (err: any) {
         setError(err.message || "Failed to load product");
       } finally {
@@ -151,13 +150,13 @@ export default function ProductDetailPage() {
     { label: "Style", value: product.summerStyle || product.winterStyle },
   ].filter((attr) => attr.value);
 
-  const isPerfumeProduct = 
-    product.category?.toLowerCase().includes("perfume") || 
-    product.accessoriesType?.toLowerCase().includes("perfume") || 
+  const isPerfumeProduct =
+    product.category?.toLowerCase().includes("perfume") ||
+    product.accessoriesType?.toLowerCase().includes("perfume") ||
     product.title?.toLowerCase().includes("perfume") ||
     product.category?.toLowerCase().includes("fragrance");
 
-  const isSocksProduct = 
+  const isSocksProduct =
     product.accessoriesType?.toLowerCase().includes("socks") ||
     product.title?.toLowerCase().includes("socks");
 
@@ -271,7 +270,9 @@ export default function ProductDetailPage() {
                 </h3>
                 <dl className="grid grid-cols-2 gap-x-6 gap-y-6">
                   {attributes.map((attr, idx) => (
-                    <div key={idx} className="flex flex-col border-l-2 border-gray-100 pl-4">
+                    <div
+                      key={idx}
+                      className="flex flex-col border-l-2 border-gray-100 pl-4">
                       <dt className="text-xs text-gray-400 font-mono uppercase tracking-wider mb-1">
                         {attr.label}
                       </dt>

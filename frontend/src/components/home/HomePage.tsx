@@ -183,7 +183,7 @@ export default function Banner() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, ease: "easeOut" }}>
           <p className="text-xl sm:text-2xl md:text-4xl text-white font-mono mb-4 sm:mb-6">
-            2025
+            2026
           </p>
           <button
             className="bg-white text-black px-4 py-3 text-lg font-medium rounded-full hover:bg-neutral-200 transition duration-300 cursor-pointer"
