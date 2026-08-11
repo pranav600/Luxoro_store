@@ -1,110 +1,88 @@
 import express from "express";
 import User from "../models/user.js";
-import dotenv from "dotenv";
+import { verifyToken, requireAdmin } from "../middleware/auth.js";
 
-dotenv.config();
 const router = express.Router();
 
-// 👤 GET LOGGED-IN USER PROFILE (No auth required for admin)
-router.get("/profile", async (req, res) => {
-  try {
-    // Return a default admin profile for admin panel
-    const adminProfile = {
-      _id: "admin",
-      name: "Admin User",
-      email: "admin@luxoro.com",
-      role: "admin"
-    };
-
-    res.status(200).json(adminProfile);
-  } catch (error) {
-    console.error("❌ Error fetching profile:", error.message);
-    res.status(500).json({ message: "Server error while fetching profile" });
-  }
+/**
+ * GET /api/users/profile
+ * Returns the authenticated user's own profile.
+ * Requires: valid JWT token.
+ */
+router.get("/profile", verifyToken, (req, res) => {
+  // req.user is set by verifyToken (full DB user, password excluded)
+  res.status(200).json(req.user);
 });
 
-// 📊 GET USER STATS (for admin dashboard) - ⚡ Moved above /:id
-router.get("/stats/overview", async (req, res) => {
+/**
+ * GET /api/users/stats/overview
+ * Admin dashboard user statistics.
+ * Requires: admin token.
+ */
+router.get("/stats/overview", verifyToken, requireAdmin, async (req, res) => {
   try {
-    console.log("📊 Fetching user statistics...");
-
     const totalUsers = await User.countDocuments();
-    const usersWithPhone = await User.countDocuments({
-      phone: { $exists: true, $ne: "" },
-    });
-    const usersWithImage = await User.countDocuments({
-      image: { $exists: true, $ne: "" },
-    });
+    const usersWithPhone = await User.countDocuments({ phone: { $exists: true, $ne: "" } });
+    const usersWithImage = await User.countDocuments({ image: { $exists: true, $ne: "" } });
 
-    // Get recent users (last 30 days)
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-    const recentUsers = await User.countDocuments({
-      createdAt: { $gte: thirtyDaysAgo },
-    });
+    const recentUsers = await User.countDocuments({ createdAt: { $gte: thirtyDaysAgo } });
 
-    const stats = { totalUsers, usersWithPhone, usersWithImage, recentUsers };
-
-    console.log("✅ User stats calculated:", stats);
-    res.status(200).json(stats);
+    res.status(200).json({ totalUsers, usersWithPhone, usersWithImage, recentUsers });
   } catch (error) {
-    console.error("❌ Error fetching user stats:", error.message);
+    console.error("Error fetching user stats:", error.message);
     res.status(500).json({ message: "Server error while fetching user stats" });
   }
 });
 
-// 👥 GET ALL USERS (for admin panel)
-router.get("/", async (req, res) => {
+/**
+ * GET /api/users
+ * Returns all users. Admin only.
+ * Requires: admin token.
+ */
+router.get("/", verifyToken, requireAdmin, async (req, res) => {
   try {
-    console.log("📋 Fetching all users for admin panel...");
-    const users = await User.find({})
-      .select("-password")
-      .sort({ createdAt: -1 });
-    console.log(`✅ Found ${users.length} users`);
+    const users = await User.find({}).select("-password").sort({ createdAt: -1 });
     res.status(200).json(users);
   } catch (error) {
-    console.error("❌ Error fetching users:", error.message);
+    console.error("Error fetching users:", error.message);
     res.status(500).json({ message: "Server error while fetching users" });
   }
 });
 
-// 👤 GET USER BY ID
-router.get("/:id", async (req, res) => {
+/**
+ * GET /api/users/:id
+ * Returns a user by ID. Admin only.
+ * Requires: admin token.
+ */
+router.get("/:id", verifyToken, requireAdmin, async (req, res) => {
   try {
-    const { id } = req.params;
-    console.log(`🔍 Fetching user with ID: ${id}`);
-
-    const user = await User.findById(id).select("-password");
+    const user = await User.findById(req.params.id).select("-password");
     if (!user) {
       return res.status(404).json({ message: "User not found" });
     }
-
-    console.log(`✅ User found: ${user.name}`);
     res.status(200).json(user);
   } catch (error) {
-    console.error("❌ Error fetching user:", error.message);
+    console.error("Error fetching user:", error.message);
     res.status(500).json({ message: "Server error while fetching user" });
   }
 });
 
-// 🗑️ DELETE USER (admin only)
-router.delete("/:id", async (req, res) => {
+/**
+ * DELETE /api/users/:id
+ * Deletes a user by ID. Admin only.
+ * Requires: admin token.
+ */
+router.delete("/:id", verifyToken, requireAdmin, async (req, res) => {
   try {
-    const { id } = req.params;
-    console.log(`🗑️ Attempting to delete user with ID: ${id}`);
-
-    const deletedUser = await User.findByIdAndDelete(id);
+    const deletedUser = await User.findByIdAndDelete(req.params.id);
     if (!deletedUser) {
-      console.log(`❌ User with ID ${id} not found`);
       return res.status(404).json({ message: "User not found" });
     }
-
-    console.log(
-      `✅ User ${deletedUser.name} (${deletedUser._id}) deleted successfully`
-    );
     res.status(200).json({ message: "User deleted successfully" });
   } catch (error) {
-    console.error("❌ Error deleting user:", error.message);
+    console.error("Error deleting user:", error.message);
     res.status(500).json({ message: "Server error while deleting user" });
   }
 });
