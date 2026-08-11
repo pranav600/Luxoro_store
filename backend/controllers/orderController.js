@@ -1,202 +1,132 @@
 import Order from "../models/order.js";
 
-// Create a new order
-export const createOrder = async (req, res) => {
+/**
+ * GET /api/orders
+ * Returns all orders for the authenticated user.
+ */
+export const getUserOrders = async (req, res) => {
   try {
-    const {
-      userId,
-      items,
-      shippingAddress,
-      paymentMethod,
-      subtotal,
-      discount,
-      shippingCost,
-      total,
-    } = req.body;
+    const userId = req.user._id;
+    const orders = await Order.find({ userId }).sort({ createdAt: -1 });
+    res.status(200).json(orders);
+  } catch (error) {
+    console.error("Error fetching user orders:", error);
+    res.status(500).json({ success: false, message: "Failed to fetch orders", error: error.message });
+  }
+};
 
-    // Validate required fields
-    if (!userId || !items || !shippingAddress || !paymentMethod || !total) {
-      return res.status(400).json({
-        success: false,
-        message: "Missing required fields",
-      });
+/**
+ * GET /api/orders/all
+ * Returns all orders across all users. Admin only.
+ */
+export const getAllOrders = async (req, res) => {
+  try {
+    const orders = await Order.find({})
+      .populate("userId", "name email")
+      .sort({ createdAt: -1 });
+    res.status(200).json({ success: true, orders });
+  } catch (error) {
+    console.error("Error fetching all orders:", error);
+    res.status(500).json({ success: false, message: "Failed to fetch orders", error: error.message });
+  }
+};
+
+/**
+ * GET /api/orders/user/:userId
+ * Returns all orders for a specific user. Admin only.
+ */
+export const getOrdersByUserId = async (req, res) => {
+  try {
+    const { userId } = req.params;
+    const orders = await Order.find({ userId })
+      .populate("userId", "name email")
+      .sort({ createdAt: -1 });
+    res.status(200).json({ success: true, orders });
+  } catch (error) {
+    console.error("Error fetching orders by userId:", error);
+    res.status(500).json({ success: false, message: "Failed to fetch user orders", error: error.message });
+  }
+};
+
+/**
+ * GET /api/orders/:id
+ * Returns a single order by its ID.
+ */
+export const getOrderById = async (req, res) => {
+  try {
+    const order = await Order.findById(req.params.id).populate("userId", "name email");
+
+    if (!order) {
+      return res.status(404).json({ success: false, message: "Order not found" });
     }
 
-    // Create new order
+    res.status(200).json({ success: true, order });
+  } catch (error) {
+    console.error("Error fetching order:", error);
+    res.status(500).json({ success: false, message: "Failed to fetch order", error: error.message });
+  }
+};
+
+/**
+ * POST /api/orders
+ * Creates a new order for the authenticated user.
+ */
+export const createOrder = async (req, res) => {
+  try {
+    const authUserId = req.user._id;
+    const { items, total, subtotal, shippingAddress, paymentMethod, discount, shippingCost } = req.body;
+
+    if (!Array.isArray(items) || items.length === 0) {
+      return res.status(400).json({ success: false, message: "Items are required" });
+    }
+    if (!total || !subtotal || !paymentMethod || !shippingAddress) {
+      return res.status(400).json({ success: false, message: "Missing required fields" });
+    }
+
     const order = new Order({
-      userId,
+      userId: authUserId,
       items,
+      total,
+      subtotal,
       shippingAddress,
       paymentMethod,
-      subtotal,
-      discount,
-      shippingCost,
-      total,
+      discount: discount || { amount: 0 },
+      shippingCost: shippingCost || 0,
       status: "pending",
       paymentStatus: "pending",
     });
 
-    // Save order to database
     const savedOrder = await order.save();
-
-    // Populate user and product details
     await savedOrder.populate("userId", "name email");
-    await savedOrder.populate("items.productId", "name price image");
 
-    res.status(201).json({
-      success: true,
-      message: "Order created successfully",
-      order: savedOrder,
-    });
+    res.status(201).json({ success: true, message: "Order created successfully", order: savedOrder });
   } catch (error) {
     console.error("Error creating order:", error);
-    res.status(500).json({
-      success: false,
-      message: "Failed to create order",
-      error: error.message,
-    });
+    res.status(500).json({ success: false, message: "Failed to create order", error: error.message });
   }
 };
 
-// Get order by ID
-export const getOrderById = async (req, res) => {
-  try {
-    const { orderId } = req.params;
-
-    const order = await Order.findById(orderId)
-      .populate("userId", "name email")
-      .populate("items.productId", "name price image");
-
-    if (!order) {
-      return res.status(404).json({
-        success: false,
-        message: "Order not found",
-      });
-    }
-
-    res.status(200).json({
-      success: true,
-      order,
-    });
-  } catch (error) {
-    console.error("Error fetching order:", error);
-    res.status(500).json({
-      success: false,
-      message: "Failed to fetch order",
-      error: error.message,
-    });
-  }
-};
-
-// Get orders by user ID
-export const getOrdersByUserId = async (req, res) => {
-  try {
-    const { userId } = req.params;
-
-    const orders = await Order.find({ userId })
-      .populate("userId", "name email")
-      .populate("items.productId", "name price image")
-      .sort({ createdAt: -1 }); // Most recent first
-
-    res.status(200).json({
-      success: true,
-      orders,
-    });
-  } catch (error) {
-    console.error("Error fetching user orders:", error);
-    res.status(500).json({
-      success: false,
-      message: "Failed to fetch orders",
-      error: error.message,
-    });
-  }
-};
-
-// Update order status
+/**
+ * PATCH /api/orders/:id/status
+ * Updates the order status. Admin only.
+ */
 export const updateOrderStatus = async (req, res) => {
   try {
-    const { orderId } = req.params;
     const { status } = req.body;
 
-    if (!["pending", "confirmed", "cancelled"].includes(status)) {
-      return res.status(400).json({
-        success: false,
-        message:
-          "Invalid order status. Allowed values: pending, confirmed, cancelled",
-      });
-    }
-
     const order = await Order.findByIdAndUpdate(
-      orderId,
+      req.params.id,
       { status },
       { new: true }
-    )
-      .populate("userId", "name email")
-      .populate("items.productId", "name price image");
+    ).populate("userId", "name email");
 
     if (!order) {
-      return res.status(404).json({
-        success: false,
-        message: "Order not found",
-      });
+      return res.status(404).json({ success: false, message: "Order not found" });
     }
 
-    res.status(200).json({
-      success: true,
-      message: "Order status updated successfully",
-      order,
-    });
+    res.status(200).json({ success: true, order });
   } catch (error) {
     console.error("Error updating order status:", error);
-    res.status(500).json({
-      success: false,
-      message: "Failed to update order status",
-      error: error.message,
-    });
-  }
-};
-
-// Update payment status
-export const updatePaymentStatus = async (req, res) => {
-  try {
-    const { orderId } = req.params;
-    const { paymentStatus } = req.body;
-
-    if (
-      !["pending", "completed", "failed", "refunded"].includes(paymentStatus)
-    ) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid payment status",
-      });
-    }
-
-    const order = await Order.findByIdAndUpdate(
-      orderId,
-      { paymentStatus },
-      { new: true }
-    )
-      .populate("userId", "name email")
-      .populate("items.productId", "name price image");
-
-    if (!order) {
-      return res.status(404).json({
-        success: false,
-        message: "Order not found",
-      });
-    }
-
-    res.status(200).json({
-      success: true,
-      message: "Payment status updated successfully",
-      order,
-    });
-  } catch (error) {
-    console.error("Error updating payment status:", error);
-    res.status(500).json({
-      success: false,
-      message: "Failed to update payment status",
-      error: error.message,
-    });
+    res.status(500).json({ success: false, message: "Failed to update order status", error: error.message });
   }
 };
