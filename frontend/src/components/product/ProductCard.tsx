@@ -27,17 +27,16 @@ const ProductCard: React.FC<ProductCardProps> = ({
 }) => {
   const { addToCart, cart } = useCart();
   const router = useRouter();
-  const id = title + image; // fallback unique id, ideally use product id
   const [toastOpen, setToastOpen] = React.useState(false);
   const [imageLoaded, setImageLoaded] = React.useState(false);
 
   // Check if product is already in cart
-  const isInCart = cart.some((item) => item.id === id);
+  const isInCart = cart.some((item) => item.id === _id);
 
   const handleAddToCart = () => {
     addToCart(
       {
-        id,
+        id: _id,
         name: title,
         price: parseFloat(price),
         image,
@@ -53,7 +52,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
 
   const handleBuyNow = () => {
     addToCart({
-      id,
+      id: _id,
       name: title,
       price: parseFloat(price),
       image,
